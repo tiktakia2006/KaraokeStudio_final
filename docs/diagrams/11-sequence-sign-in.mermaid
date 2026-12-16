@@ -1,0 +1,45 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant UI as AccountScreen
+    participant VM as AccountViewModel
+    participant R as AccountRepository
+    participant A as ApiClient
+    participant S as Сервер
+    participant T as SessionStore
+    participant Q as RoomSyncStore
+    participant C as SyncCoordinator
+    U->>UI: ім'я, пароль, Увійти
+    UI->>VM: submit()
+    VM->>VM: AccountValidator перевіряє поля
+    alt поля некоректні
+        VM-->>UI: повідомлення про помилку біля форми
+    else поля коректні
+        VM->>R: signIn(ім'я, пароль)
+        R->>A: login(ім'я, пароль)
+        A->>S: POST /api/v1/auth/login
+        alt невірні дані
+            S-->>A: 401, Невірне ім'я користувача або пароль
+            A--xVM: Unauthorized
+            VM-->>UI: текст помилки
+        else забагато спроб
+            S-->>A: 423, обліковий запис заблоковано
+            A--xVM: Client(423, account_locked)
+            VM-->>UI: Забагато невдалих спроб входу
+        else успіх
+            S-->>A: 200, токен, токен оновлення, користувач
+            A->>T: saveSession(шифрування в Keystore)
+            A-->>R: SessionDto
+            R->>Q: enqueueAllLocal()
+            Note over Q: у чергу потрапляють обране й виконання до каталожних пісень, демо-історія пропускається
+            R->>C: setAutoSync(true)
+            C->>C: schedulePeriodic, requestSoon
+            R->>C: syncNow()
+            R-->>VM: SessionDto
+            VM-->>UI: Вітаємо, синхронізацію запущено
+        end
+    end
+    opt немає мережі
+        A--xVM: NoNetwork
+        VM-->>UI: Немає з'єднання з сервером
+    end

@@ -1,0 +1,22 @@
+flowchart TB
+    USER(["Користувач"])
+    UI["Рівень інтерфейсу, Jetpack Compose<br/>MainActivity, KaraokeAppRoot, AppNavHost<br/>14 екранів *Screen, LyricsPane<br/>тема, компоненти, SyncBanner"]
+    VM["Рівень ViewModel<br/>AppViewModelProvider, StateFlow з UiState"]
+    SRV["Сервіси застосунку<br/>ExoKaraokePlayer, VoiceRecorder<br/>LrcParser, ScoreCalculator"]
+    REP["Репозиторії<br/>Song, Favorite, Performance, Settings<br/>Account, OnlineSearch"]
+    NET["Мережа та синхронізація<br/>ApiClient, SessionStore<br/>SyncManager, WorkManager"]
+    DB[("Room, SQLite")]
+    DS[("DataStore")]
+    FS[("Файли записів")]
+    SERVER["Сервер Karaoke Studio<br/>REST API"]
+
+    USER --> UI
+    UI <-->|"дії та StateFlow"| VM
+    VM --> SRV
+    VM --> REP
+    SRV --> FS
+    REP --> DB
+    REP --> DS
+    REP --> NET
+    NET --> DB
+    NET -->|"HTTPS, JSON"| SERVER

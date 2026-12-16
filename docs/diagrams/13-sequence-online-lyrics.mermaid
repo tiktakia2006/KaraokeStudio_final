@@ -1,0 +1,50 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant UI as AddSongScreen
+    participant VM as AddSongViewModel
+    participant R as OnlineSearchRepository
+    participant A as ApiClient
+    participant S as Сервер
+    participant X as LRCLIB
+    U->>UI: Знайти текст онлайн
+    UI->>VM: findLyrics()
+    alt немає назви
+        VM-->>UI: Спочатку введіть назву пісні
+    else онлайн-функції вимкнені або немає входу
+        Note over UI: кнопки неактивні, показано підказку
+    else можна шукати
+        VM-->>UI: індикатор Шукаємо текст
+        VM->>R: findLyrics(назва, виконавець, тривалість)
+        R->>A: lyrics(назва, виконавець, секунди)
+        A->>S: GET /api/v1/integrations/lyrics
+        alt відповідь є в кеші сервера
+            S-->>A: found, cached = true
+        else кешу немає
+            S->>X: GET /api/get з User-Agent застосунку
+            alt текст знайдено
+                X-->>S: syncedLyrics, plainLyrics
+                S-->>A: found, lyrics, attribution
+            else не знайдено
+                X-->>S: 404
+                S-->>A: found = false
+            end
+        end
+        alt текст знайдено
+            A-->>VM: LyricsOffer з джерелом
+            VM-->>UI: діалог із прикладом рядків і підписом Джерело
+            alt користувач натиснув Використати
+                UI->>VM: acceptLyrics()
+                VM-->>UI: поле тексту заповнено
+            else Скасувати
+                UI->>VM: dismissLyrics()
+            end
+        else не знайдено
+            VM-->>UI: Текст для цієї пісні не знайдено
+        end
+    end
+    opt помилка
+        S--xA: 429 або 502, або немає мережі
+        A--xVM: ApiException
+        VM-->>UI: зрозуміле повідомлення з причиною
+    end

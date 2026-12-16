@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    participant C as Виклик API
+    participant A as ApiClient
+    participant L as Mutex оновлення
+    participant K as SessionStore
+    participant S as Сервер
+    C->>A: запит із токеном доступу
+    A->>S: GET /api/v1/sync/pull
+    S-->>A: 401, токен прострочений
+    alt токена оновлення немає
+        A--xC: Unauthorized
+    else токен оновлення є
+        A->>L: захоплення блокування
+        A->>K: accessToken()
+        alt інший виклик уже оновив токен
+            K-->>A: новий токен
+        else токен той самий
+            A->>S: POST /api/v1/auth/refresh
+            alt сервер прийняв
+                S-->>A: нова пара токенів, старий токен оновлення анульовано
+                A->>K: saveSession(нова пара)
+            else токен оновлення недійсний
+                S-->>A: 401
+                A->>K: clearSession()
+                A--xC: Unauthorized, Сесію завершено
+            end
+        end
+        A->>S: повторний запит із новим токеном
+        S-->>A: 200
+        A-->>C: результат
+    end
+    Note over S: якщо анульований токен оновлення з'явиться знову, сервер скасовує всю гілку сесій

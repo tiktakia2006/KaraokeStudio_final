@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant UI as AddSongScreen
+    participant VM as AddSongViewModel
+    participant AF as AudioFileManager
+    participant SR as SongRepository
+    participant DB as Room, SQLite
+    U->>UI: натискає Обрати файл
+    UI->>UI: системний вибір файлу, OpenDocument
+    UI->>VM: onAudioPicked(uri)
+    VM->>AF: importAudio(uri)
+    AF->>AF: копіювання у filesDir/songs з обмеженням 60 МБ
+    AF->>AF: визначення тривалості, MediaMetadataRetriever
+    alt файл завеликий або не є аудіо
+        AF--xVM: виняток з поясненням
+        VM-->>UI: повідомлення про помилку
+    else файл прийнято
+        AF-->>VM: ImportedAudio, файл, назва, тривалість
+        VM-->>UI: назва файлу й тривалість, назва пісні з імені файлу
+    end
+    U->>UI: вводить текст пісні, вставка або файл .lrc
+    UI->>VM: onLyricsChange(текст)
+    U->>UI: натискає Зберегти пісню
+    UI->>VM: save()
+    VM->>SR: add(Song)
+    SR->>SR: validate(song)
+    alt дані некоректні
+        SR--xVM: IllegalArgumentException
+        VM-->>UI: повідомлення про помилку
+    else дані коректні
+        SR->>DB: INSERT INTO songs
+        DB-->>SR: songId
+        SR-->>VM: songId
+        VM-->>UI: подія Saved(songId)
+        UI->>UI: перехід на екран деталей пісні
+    end

@@ -1,0 +1,18 @@
+flowchart TB
+    CL(["Android-застосунок<br/>адмін-сторінка"])
+    PX["Caddy: HTTPS, ліміт тіла"]
+    APP["Обробник запитів<br/>ліміт частоти, автентифікація,<br/>метрики, журнал"]
+    RT["Маршрути<br/>auth, songs, sync, integrations,<br/>recordings, admin"]
+    SV["Сервіси<br/>акаунти, каталог, синхронізація,<br/>рейтинг, інтеграції, записи"]
+    RP["Репозиторії SQL"]
+    DB[("SQLite")]
+    FS[("Файли записів")]
+    EX["LRCLIB, iTunes"]
+    CL -->|"HTTPS"| PX
+    PX --> APP
+    APP --> RT
+    RT --> SV
+    SV --> RP
+    RP --> DB
+    SV --> FS
+    SV -->|"кеш, ліміти"| EX

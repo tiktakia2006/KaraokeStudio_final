@@ -1,0 +1,29 @@
+flowchart LR
+    START(["Запуск"]) --> HOME
+
+    subgraph TABS["Нижня панель: п'ять вкладок"]
+        direction LR
+        HOME["Головна"]
+        CAT["Каталог"]
+        FAV["Обране"]
+        HIST["Історія"]
+        PROF["Профіль"]
+    end
+
+    HOME --> SEARCH["Пошук"]
+    CAT --> SEARCH
+    CAT --> ADD["Нова пісня"]
+    HOME --> DETAIL["Деталі пісні"]
+    FAV --> DETAIL
+    SEARCH --> DETAIL
+    ADD --> DETAIL
+    DETAIL -->|"Співати"| KARAOKE["Караоке"]
+    KARAOKE -->|"Завершити"| RESULT["Результат"]
+    HIST --> RESULT
+    RESULT -->|"Ще раз"| KARAOKE
+    PROF --> STATS["Статистика"]
+    PROF --> RANK["Рейтинг гравців"]
+    RANK --> ACC
+    PROF --> SETT["Налаштування"]
+    PROF --> ACC["Обліковий запис і синхронізація"]
+    SETT --> ACC

@@ -1,0 +1,37 @@
+erDiagram
+    SONGS ||--o{ PERFORMANCES : "виконується"
+    SONGS ||--o| FAVORITE_SONGS : "додається в обране"
+    PERFORMANCES ||--o| RECORDINGS : "має запис"
+
+    SONGS {
+        INTEGER id PK
+        TEXT title
+        TEXT artist
+        INTEGER durationMs
+        TEXT lyrics
+        TEXT audioSource
+        TEXT coverSource "може бути NULL"
+        TEXT genre
+        INTEGER isDemo
+        TEXT searchKey
+    }
+    PERFORMANCES {
+        INTEGER id PK
+        INTEGER songId FK
+        INTEGER performedAt
+        INTEGER durationMs
+        INTEGER score "NULL, якщо без оцінки"
+        INTEGER isDemo
+    }
+    RECORDINGS {
+        INTEGER id PK
+        INTEGER performanceId FK "UNIQUE"
+        TEXT filePath
+        INTEGER sizeBytes
+        INTEGER durationMs
+        INTEGER createdAt
+    }
+    FAVORITE_SONGS {
+        INTEGER songId PK, FK
+        INTEGER addedAt
+    }

@@ -1,0 +1,179 @@
+classDiagram
+    direction TB
+
+    class KaraokeViewModel {
+        -Long songId
+        -List~VoiceSample~ samples
+        +StateFlow~KaraokeUiState~ state
+        +Flow~KaraokeEvent~ events
+        +start(useMic Boolean)
+        +togglePause()
+        +restart()
+        +finish()
+        +discard()
+        +changeSemitones(delta Int)
+        +changeSpeed(speed Float)
+        +setVolume(percent Int)
+        +saveVolume(percent Int)
+        +pauseIfSinging()
+        +reload()
+    }
+    class KaraokeUiState {
+        +KaraokePhase phase
+        +Song song
+        +List~LyricLine~ lines
+        +Int currentLine
+        +Long positionMs
+        +Int semitones
+        +Float speed
+        +Int volume
+        +Boolean micEnabled
+        +Float level
+    }
+    class KaraokePhase {
+        <<enumeration>>
+        LOADING
+        READY
+        COUNTDOWN
+        SINGING
+        PAUSED
+        SAVING
+        ERROR
+    }
+    class KaraokeEvent {
+        <<interface>>
+    }
+    class Finished {
+        +Long performanceId
+    }
+    class Discarded {
+        +String reason
+    }
+
+    class KaraokePlayer {
+        <<interface>>
+        +StateFlow~PlayerState~ state
+        +load(uri Uri)
+        +play()
+        +pause()
+        +seekTo(positionMs Long)
+        +currentPositionMs() Long
+        +setTranspose(semitones Int)
+        +setSpeed(speed Float)
+        +setVolume(volume Float)
+        +release()
+    }
+    class ExoKaraokePlayer
+    class PlayerState {
+        +Boolean isReady
+        +Boolean isPlaying
+        +Boolean ended
+        +Long durationMs
+        +String error
+    }
+    class VoiceRecorder {
+        +start(file File) Boolean
+        +maxAmplitude() Int
+        +pause()
+        +resume()
+        +stop() File
+        +cancel()
+    }
+    class AudioFileManager {
+        +newRecordingFile() File
+        +resolveAudio(song Song) Uri
+        +importAudio(uri Uri) ImportedAudio
+        +readText(uri Uri) String
+        +cleanupOrphans(recordingPaths Collection, userSongSources Collection)
+    }
+    class ImportedAudio {
+        +File file
+        +String displayName
+        +Long durationMs
+    }
+    class AddSongViewModel {
+        +StateFlow~AddSongUiState~ state
+        +onAudioPicked(uri Uri)
+        +onLyricsFilePicked(uri Uri)
+        +save()
+    }
+    class DemoAudioGenerator {
+        <<object>>
+        +render(preset DemoPreset, target File)
+    }
+
+    class LrcParser {
+        <<object>>
+        +parse(raw String, durationMs Long) List~LyricLine~
+        +indexAt(lines List~LyricLine~, positionMs Long) Int
+        +progressAt(lines List~LyricLine~, index Int, positionMs Long) Float
+    }
+    class LyricLine {
+        +Long timeMs
+        +String text
+    }
+    class ScoreCalculator {
+        <<object>>
+        +thresholdFor(sensitivity Int) Int
+        +calculate(samples List~VoiceSample~, lines List~LyricLine~, threshold Int) ScoreResult
+        +starsFor(score Int) Int
+    }
+    class VoiceSample {
+        +Long timeMs
+        +Int amplitude
+    }
+    class ScoreResult {
+        +Int score
+        +Int stars
+        +Float activeShare
+    }
+
+    class SettingsRepository {
+        +Flow~AppSettings~ settings
+        +update(transform Function)
+    }
+    class AppSettings {
+        +String nickname
+        +Int countdownSeconds
+        +Int lyricsSizeSp
+        +Int micSensitivity
+        +Int musicVolume
+        +Boolean saveRecordings
+        +Boolean keepScreenOn
+    }
+    class AppContainer {
+        +createPlayer() KaraokePlayer
+        +createRecorder() VoiceRecorder
+    }
+    class AppViewModelProvider {
+        +Factory
+    }
+
+    KaraokeViewModel --> KaraokeUiState : публікує
+    KaraokeViewModel ..> KaraokeEvent : надсилає
+    KaraokeUiState --> KaraokePhase
+    KaraokeEvent <|.. Finished
+    KaraokeEvent <|.. Discarded
+    KaraokeViewModel --> KaraokePlayer
+    KaraokePlayer <|.. ExoKaraokePlayer
+    ExoKaraokePlayer --> PlayerState
+    KaraokeViewModel --> VoiceRecorder
+    KaraokeViewModel --> AudioFileManager
+    AudioFileManager ..> DemoAudioGenerator
+    AudioFileManager ..> ImportedAudio
+    AddSongViewModel --> AudioFileManager
+    AddSongViewModel --> SongRepository
+    KaraokeViewModel ..> LrcParser
+    LrcParser ..> LyricLine
+    KaraokeViewModel ..> ScoreCalculator
+    ScoreCalculator ..> VoiceSample
+    ScoreCalculator ..> ScoreResult
+    KaraokeViewModel --> SongRepository
+    KaraokeViewModel --> PerformanceRepository
+    KaraokeViewModel --> SettingsRepository
+    SettingsRepository ..> AppSettings
+    AppContainer --> SongRepository
+    AppContainer --> PerformanceRepository
+    AppContainer --> SettingsRepository
+    AppViewModelProvider ..> AppContainer
+    AppViewModelProvider ..> KaraokeViewModel : створює

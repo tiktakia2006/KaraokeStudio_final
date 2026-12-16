@@ -1,0 +1,19 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Idle
+    Idle --> Running: syncNow() або завдання WorkManager
+    Running --> Success: звіт про синхронізацію
+    Running --> Failed: ApiException
+    Success --> Running: нова синхронізація
+    Failed --> Running: кнопка «Повторити»
+    note right of Idle
+        смуга прихована
+    end note
+    note right of Running
+        індикатор і текст
+        «Оновлюємо каталог…»
+    end note
+    note right of Failed
+        червона смуга з текстом помилки
+        і кнопкою «Повторити»
+    end note

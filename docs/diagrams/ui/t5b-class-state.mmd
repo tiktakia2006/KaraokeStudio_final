@@ -1,0 +1,75 @@
+classDiagram
+    direction TB
+    class UiState {
+        <<sealed>>
+    }
+    class Loading
+    class Success {
+        +data
+    }
+    class Error {
+        +message String
+    }
+    class UiStateContent {
+        <<composable>>
+    }
+    class CatalogData {
+        +songs
+        +genres
+        +selectedGenre
+        +sort
+        +favoriteIds
+    }
+    class KaraokeUiState {
+        +phase KaraokePhase
+        +lines
+        +currentLine Int
+        +positionMs Long
+        +volume Int
+        +level Float
+    }
+    class KaraokePhase {
+        <<enumeration>>
+        LOADING
+        READY
+        COUNTDOWN
+        SINGING
+        PAUSED
+        SAVING
+        ERROR
+    }
+    class SongCard {
+        <<composable>>
+    }
+    class CoverArt {
+        <<composable>>
+    }
+    class GradientButton {
+        <<composable>>
+    }
+    class EmptyView {
+        <<composable>>
+    }
+    class ErrorView {
+        <<composable>>
+    }
+    class LoadingView {
+        <<composable>>
+    }
+    class KaraokeTheme {
+        <<composable>>
+    }
+    class Spacing {
+        <<object>>
+    }
+    UiState <|-- Loading
+    UiState <|-- Success
+    UiState <|-- Error
+    UiStateContent ..> UiState
+    UiStateContent ..> LoadingView
+    UiStateContent ..> ErrorView
+    CatalogData ..> SongCard : дані для
+    KaraokeUiState --> KaraokePhase
+    SongCard ..> CoverArt
+    EmptyView ..> GradientButton
+    KaraokeTheme ..> Spacing

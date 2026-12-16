@@ -1,0 +1,54 @@
+sequenceDiagram
+    autonumber
+    participant T as Тригер: кнопка, WorkManager
+    participant M as SyncManager
+    participant A as ApiClient
+    participant S as Сервер
+    participant Q as RoomSyncStore
+    participant D as Room
+    participant K as SessionStore
+    T->>M: sync()
+    Note over M: Mutex: одночасно виконується лише одна синхронізація
+    loop сторінки каталогу, поки hasMore
+        M->>A: fetchSongs(since, 200)
+        A->>S: GET /api/v1/songs?since=N&limit=200
+        S-->>A: items, hasMore, nextSince
+        M->>Q: applyCatalog(оновлені, видалені)
+        Q->>D: транзакція: upsert за slug, видалення за slug
+        M->>K: setCatalogSince(nextSince)
+    end
+    alt користувач не ввійшов
+        M-->>T: SyncReport тільки з каталогом
+    else користувач ввійшов
+        loop пакети до 200 змін, поки черга не порожня
+            M->>Q: nextBatch(200)
+            Q->>D: читання sync_outbox
+            Q-->>M: PendingChange
+            M->>A: push(зміни)
+            A->>S: POST /api/v1/sync/push
+            S-->>A: results: applied, stale, rejected
+            M->>Q: settle(вирішені записи)
+            opt відповідь не охопила запис або timestamp_in_future
+                M->>Q: markAttempt(записи)
+                Note over M: цикл зупиняється, отримання змін відкладається
+            end
+        end
+        alt у черзі лишились власні зміни
+            M-->>T: SyncReport(pullDeferred = true)
+        else черга порожня
+            loop сторінки змін користувача, поки hasMore
+                M->>A: pull(since)
+                A->>S: GET /api/v1/sync/pull?since=N
+                S-->>A: changes, hasMore, nextSince
+                M->>Q: applyUserChanges(зміни)
+                Q->>D: MergeRules.decide для кожної зміни, застосування в одній транзакції
+                M->>K: setPullSince(nextSince)
+            end
+            M-->>T: SyncReport(відправлено, отримано)
+        end
+    end
+    opt помилка мережі, 5xx або 429
+        A--xM: ApiException
+        M->>K: recordResult(час, текст помилки)
+        M--xT: виняток, WorkManager повторить із затримкою
+    end

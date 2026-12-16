@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant S as SearchScreen
+    participant V as SearchViewModel
+    participant N as NavController
+    participant D as SongDetailScreen
+    participant R as Репозиторій і Room
+    U->>S: вводить частину назви
+    S->>V: onQueryChange(текст)
+    V->>R: search(запит) через 250 мс
+    R-->>V: потік списку пісень
+    V-->>S: UiState.Success(список)
+    S-->>U: картки пісень
+    U->>S: торкається картки
+    S->>N: navigate("song/{id}")
+    N->>D: відкриває деталі
+    D->>R: observe(id), спроби, обране
+    R-->>D: Song і виконання
+    D-->>U: назва, текст, кнопка Співати

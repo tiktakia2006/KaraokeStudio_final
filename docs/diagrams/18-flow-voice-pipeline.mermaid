@@ -1,0 +1,16 @@
+flowchart LR
+    MIC["Мікрофон: AudioRecord, 16 / 44,1 / 48 кГц, VOICE_RECOGNITION або MIC"] --> CHUNK["Блок звуку кожні 100 мс"]
+    CHUNK --> WAV["Запис у WAV-файл з необробленого звуку"]
+    CHUNK --> PEAK["Піковий рівень блоку"]
+    CHUNK --> FILTER["Фільтр 90-1200 Гц"]
+    PEAK -.-> HEALTH["Діагностика: 2,5 с тиші, мікрофон не передає звук"]
+    PEAK --> FLOOR["Підлога шуму: NoiseFloorTracker"]
+    BLEED["Рівень фонограми у вступі та паузах: BleedEstimator"] --> GATE
+    FLOOR --> GATE["Шлюз голосу: max(0,4 · поріг; 2 · фон)"]
+    FILTER --> YIN["YIN: висота звуку 70-1000 Гц"]
+    YIN --> SMOOTH["Згладжування: медіана трьох значень"]
+    GATE --> FRAME["Кадр голосу VoiceSample: час, гучність, висота, фон"]
+    SMOOTH --> FRAME
+    FRAME --> SCREEN["Екран: нота, центи, шкала рівня"]
+    FRAME --> SCORE["ScoreCalculator: активність × влучність у ноти"]
+    SCORE --> RESULT["Оцінка 0-100, зірки, збереження виконання"]

@@ -1,0 +1,60 @@
+classDiagram
+    direction TB
+    class MainActivity
+    class KaraokeAppRoot {
+        <<composable>>
+    }
+    class AppNavHost {
+        <<composable>>
+    }
+    class Screen {
+        <<sealed>>
+        +String route
+    }
+    class SongDetail {
+        +create(songId Long) String
+    }
+    class Karaoke {
+        +create(songId Long) String
+    }
+    class Result {
+        +create(performanceId Long) String
+    }
+    class AppViewModelProvider {
+        <<object>>
+        +Factory
+    }
+    class CatalogScreen {
+        <<composable>>
+    }
+    class KaraokeScreen {
+        <<composable>>
+    }
+    class CatalogViewModel {
+        +state
+        +selectGenre(value String)
+        +changeSort(order SortOrder)
+        +toggleFavorite(songId Long)
+        +retry()
+    }
+    class KaraokeViewModel {
+        +state
+        +events
+        +start(useMic Boolean)
+        +finish()
+        +discard()
+    }
+    MainActivity --> KaraokeAppRoot
+    KaraokeAppRoot --> AppNavHost
+    AppNavHost ..> Screen : маршрути
+    Screen <|-- SongDetail
+    Screen <|-- Karaoke
+    Screen <|-- Result
+    AppNavHost --> CatalogScreen
+    AppNavHost --> KaraokeScreen
+    CatalogScreen ..> CatalogViewModel
+    KaraokeScreen ..> KaraokeViewModel
+    CatalogScreen ..> AppViewModelProvider
+    KaraokeScreen ..> AppViewModelProvider
+    AppViewModelProvider ..> CatalogViewModel : створює
+    AppViewModelProvider ..> KaraokeViewModel : створює

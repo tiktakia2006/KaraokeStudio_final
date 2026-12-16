@@ -1,0 +1,78 @@
+name: Server CI
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'server/**', 'deploy/**', 'docker-compose.yml', 'tools/verify/**', '.github/workflows/server.yml' ]
+  pull_request:
+    paths: [ 'server/**', 'deploy/**', 'docker-compose.yml', 'tools/verify/**', '.github/workflows/server.yml' ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Перевірка відсутності коментарів
+        run: python3 tools/verify/check_no_comments.py
+      - name: Тести сервера з покриттям
+        working-directory: server
+        run: npm run coverage
+      - name: Короткий навантажувальний тест
+        working-directory: server
+        run: npm run loadtest -- --duration 5 --concurrency 8 --users 4 --assert-errors 0
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Запуск сервера й smoke-перевірка
+        working-directory: server
+        env:
+          PORT: '18080'
+          HOST: '127.0.0.1'
+          NODE_ENV: production
+          JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+          DB_PATH: /tmp/karaoke-ci/karaoke.db
+          RECORDINGS_DIR: /tmp/karaoke-ci/recordings
+          BACKUP_DIR: /tmp/karaoke-ci/backups
+          RATE_LIMIT_AUTH_MAX: '1000'
+        run: |
+          node --disable-warning=ExperimentalWarning src/index.js > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18080/ready > /dev/null && break
+            sleep 1
+          done
+          npm run smoke -- --url http://127.0.0.1:18080
+          npm run dbcheck -- /tmp/karaoke-ci/karaoke.db
+          kill -TERM $SERVER_PID
+          wait $SERVER_PID
+          grep -q '"shutdown complete"' /tmp/server.log
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Збірка образу сервера
+        run: docker build -t karaoke-studio-server:ci server
+      - name: Перевірка образу
+        run: |
+          docker run -d --name karaoke-ci -p 18081:8080 -e JWT_SECRET=ci-secret-ci-secret-ci-secret-ci-secret karaoke-studio-server:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18081/ready > /dev/null && break
+            sleep 1
+          done
+          docker exec karaoke-ci node tools/dbcheck.js /data/karaoke.db
+          docker stop karaoke-ci
+          docker logs karaoke-ci | grep -q '"shutdown complete"'

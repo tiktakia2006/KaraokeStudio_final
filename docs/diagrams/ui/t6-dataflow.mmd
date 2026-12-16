@@ -1,0 +1,14 @@
+flowchart TB
+    A["Екран Compose<br/>collectAsStateWithLifecycle"]
+    B["ViewModel<br/>StateFlow з UiState"]
+    C["Репозиторій<br/>перевірка даних"]
+    D["DAO<br/>запити SQL"]
+    E[("База даних Room, SQLite")]
+    A -->|"1. дія користувача"| B
+    B -->|"2. виклик у корутині"| C
+    C -->|"3. запит або запис"| D
+    D -->|"4. SQL"| E
+    E -.->|"5. Flow зі змінами"| D
+    D -.-> C
+    C -.-> B
+    B -.->|"6. новий UiState"| A

@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant S as AddSongScreen
+    participant V as AddSongViewModel
+    participant R as OnlineSearchRepository
+    participant X as Сервер
+    participant L as LRCLIB
+    U->>S: «Знайти текст онлайн»
+    S->>V: findLyrics()
+    alt немає назви
+        V-->>S: «Спочатку введіть назву пісні»
+    else можна шукати
+        V-->>S: індикатор «Шукаємо текст…»
+        V->>R: findLyrics(назва, виконавець, тривалість)
+        R->>X: GET /integrations/lyrics
+        X->>L: GET /api/get
+        L-->>X: текст або 404
+        X-->>R: found, lyrics, attribution
+        alt текст знайдено
+            V-->>S: діалог із прикладом рядків і джерелом
+            U->>S: «Використати»
+            S->>V: acceptLyrics()
+            V-->>S: поле тексту заповнене
+        else не знайдено
+            V-->>S: «Текст для цієї пісні не знайдено»
+        end
+    end

@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant S as CatalogScreen
+    participant V as CatalogViewModel
+    participant C as SyncCoordinator
+    participant M as SyncManager
+    participant X as Сервер
+    participant D as Room
+    U->>S: натискає «Оновити каталог»
+    S->>V: refreshCatalog()
+    V->>C: syncNow()
+    C->>M: sync()
+    M-->>S: статус Running, смуга «Оновлюємо каталог…»
+    M->>X: GET /songs?since=N
+    alt сервер відповів
+        X-->>M: нові й видалені пісні
+        M->>D: оновлення таблиці songs
+        D-->>V: Flow видає новий список
+        V-->>S: нові картки в каталозі
+        M-->>S: статус Success, смуга зникає
+    else немає мережі або помилка сервера
+        X--xM: ApiException
+        M-->>S: статус Failed, смуга з кнопкою «Повторити»
+        U->>S: «Повторити»
+        S->>V: refreshCatalog()
+    end

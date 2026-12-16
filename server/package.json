@@ -1,0 +1,20 @@
+{
+  "name": "karaoke-studio-server",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "loadtest": "node --disable-warning=ExperimentalWarning tools/loadtest.js",
+    "profile": "node --disable-warning=ExperimentalWarning tools/profile.js",
+    "backup": "node --disable-warning=ExperimentalWarning tools/backup.js",
+    "coverage": "node --disable-warning=ExperimentalWarning --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=85 --test-coverage-functions=80 test/*.test.js",
+    "smoke": "node --disable-warning=ExperimentalWarning tools/smoke.js",
+    "dbcheck": "node --disable-warning=ExperimentalWarning tools/dbcheck.js"
+  }
+}

@@ -1,0 +1,79 @@
+erDiagram
+    SONGS ||--o{ PERFORMANCES : "виконується"
+    SONGS ||--o| FAVORITE_SONGS : "додається в обране"
+    PERFORMANCES ||--o| RECORDINGS : "має запис"
+    SONGS ||--o{ SONG_REFERENCES : "версії нотного еталона"
+    SONG_REFERENCES ||--o{ PERFORMANCES : "логічне посилання на версію"
+    SONGS ||--o{ SYNC_OUTBOX : "slug у черзі"
+    PERFORMANCES ||--o{ SYNC_OUTBOX : "clientId у черзі"
+
+    SONGS {
+        INTEGER id PK
+        TEXT title
+        TEXT artist
+        INTEGER durationMs
+        TEXT lyrics
+        TEXT audioSource
+        TEXT coverSource "може бути NULL, градієнт або https-адреса"
+        TEXT genre
+        INTEGER isDemo
+        TEXT searchKey
+        TEXT slug "UNIQUE, NULL для власних пісень"
+        INTEGER remoteUpdatedAt "мітка каталогу сервера"
+        TEXT melody "сумісне поле нотної мелодії"
+        INTEGER lyricsOffsetMs "зсув тексту, мс"
+    }
+    SONG_REFERENCES {
+        INTEGER id PK
+        INTEGER songId FK
+        INTEGER version "унікальна в межах пісні"
+        TEXT melodyData
+        TEXT source "MIDI, MANUAL або VOICE_CAPTURE"
+        TEXT status "DRAFT, APPROVED або ARCHIVED"
+        REAL confidence "NULL після ручного редагування"
+        TEXT authorName
+        INTEGER createdAt
+        INTEGER approvedAt
+    }
+    PERFORMANCES {
+        INTEGER id PK
+        INTEGER songId FK
+        INTEGER performedAt
+        INTEGER durationMs
+        INTEGER score "NULL, якщо без оцінки"
+        INTEGER isDemo
+        TEXT clientId "UNIQUE, ідентифікатор для сервера"
+        REAL pitchAccuracy "частка влучання в ноти"
+        REAL pitchCoverage "частка виміряних голосових кадрів"
+        REAL voiceShare "частка часу з активним голосом"
+        REAL rhythmAccuracy "наближене влучання в ритм"
+        REAL toneSteadiness "стійкість висоти без еталона"
+        REAL wordMatch "експериментальна точність слів"
+        TEXT scoreMode "MELODY або PARTICIPATION"
+        INTEGER scoringVersion
+        INTEGER timingShiftMs
+        REAL pitchConfidence "впевненість визначення висоти"
+        TEXT noteBreakdown "версійований розбір кожної ноти"
+        INTEGER referenceId "логічне посилання на SongReference"
+        INTEGER referenceVersion
+    }
+    RECORDINGS {
+        INTEGER id PK
+        INTEGER performanceId FK "UNIQUE"
+        TEXT filePath
+        INTEGER sizeBytes
+        INTEGER durationMs
+        INTEGER createdAt
+    }
+    FAVORITE_SONGS {
+        INTEGER songId PK, FK
+        INTEGER addedAt
+    }
+    SYNC_OUTBOX {
+        INTEGER id PK
+        TEXT type "favorite або performance"
+        TEXT entityKey "slug або clientId, UNIQUE разом із type"
+        TEXT op "upsert або delete"
+        INTEGER changedAt
+        INTEGER attempts
+    }

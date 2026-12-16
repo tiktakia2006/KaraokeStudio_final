@@ -1,0 +1,86 @@
+flowchart TB
+    USER(["Користувач"])
+
+    subgraph UI["Інтерфейс: Jetpack Compose"]
+        NAV["Навігація<br/>AppNavHost, Screen"]
+        SCREENS["Екрани: Home, Catalog, Search, SongDetail, Karaoke,<br/>Result, History, Favorites, Stats, Profile,<br/>Settings, AddSong, Account, Ranking"]
+        LYRICS["Відображення тексту пісні<br/>LyricsPane"]
+        DSYS["Дизайн-система<br/>Theme, components, SyncBanner"]
+    end
+
+    subgraph VMS["Рівень ViewModel: StateFlow"]
+        KVM["KaraokeViewModel<br/>етапи, таймер, збереження"]
+        LVM["Home, Catalog, Search,<br/>SongDetail, AddSong ViewModel"]
+        HVM["History, Favorites, Stats,<br/>Result ViewModel"]
+        PVM["Profile, Settings,<br/>Account ViewModel"]
+    end
+
+    subgraph BL["Бізнес-логіка"]
+        LRC["LrcParser<br/>синхронізація тексту"]
+        SCORE["ScoreCalculator<br/>оцінювання"]
+        MERGE["MergeRules<br/>правила злиття змін"]
+    end
+
+    subgraph AUDIO["Аудіо"]
+        PLAYER["ExoKaraokePlayer, Media3<br/>відтворення, тональність, темп"]
+        MIC["VoiceRecorder<br/>мікрофон, запис голосу"]
+        FILES["AudioFileManager: імпорт файлів<br/>DemoAudioGenerator"]
+    end
+
+    subgraph REPOS["Репозиторії"]
+        SREPO["SongRepository<br/>каталог, пошук"]
+        FREPO["FavoriteRepository<br/>обране"]
+        PREPO["PerformanceRepository<br/>історія, статистика"]
+        SETREPO["SettingsRepository<br/>налаштування, профіль"]
+        AREPO["AccountRepository<br/>вхід, реєстрація, вихід"]
+        OREPO["OnlineSearchRepository<br/>текст, метадані, рейтинг"]
+    end
+
+    subgraph NET["Мережа та синхронізація"]
+        API["ApiClient, OkHttp<br/>запити, оновлення токена"]
+        SESSION["SessionStore<br/>DataStore, токени в Keystore"]
+        SYNC["SyncManager<br/>каталог, відправлення, отримання"]
+        COORD["SyncCoordinator<br/>тригери синхронізації"]
+        WORK["SyncScheduler, SyncWorker<br/>WorkManager"]
+        SSTORE["RoomSyncStore<br/>застосування змін у БД"]
+        MON["NetworkMonitor<br/>стан мережі"]
+    end
+
+    subgraph STORAGE["Сховища даних"]
+        DB[("Room, SQLite<br/>таблиці, sync_outbox")]
+        STORE[("DataStore<br/>налаштування, сесія")]
+        REC[("Файли записів голосу")]
+    end
+
+    SERVER["Сервер Karaoke Studio<br/>Node.js, SQLite"]
+    EXT["LRCLIB, Apple iTunes Search<br/>через сервер"]
+
+    USER --> UI
+    UI <-->|"дії користувача / StateFlow стану"| VMS
+    VMS -->|"розбір тексту, оцінювання"| BL
+    VMS -->|"відтворення, запис голосу"| AUDIO
+    VMS -->|"виклики репозиторіїв"| REPOS
+    SREPO --> DB
+    FREPO --> DB
+    PREPO --> DB
+    FREPO -.->|"зміна обраного"| COORD
+    PREPO -.->|"нове виконання"| COORD
+    SETREPO --> STORE
+    AREPO --> API
+    OREPO --> API
+    AREPO --> SSTORE
+    COORD --> WORK
+    WORK --> SYNC
+    COORD --> SYNC
+    SYNC --> API
+    SYNC --> SSTORE
+    SYNC --> SESSION
+    SSTORE --> MERGE
+    SSTORE --> DB
+    API --> SESSION
+    SESSION --> STORE
+    VMS -->|"стан мережі"| MON
+    MIC --> REC
+    PREPO -.->|"видалення файлів"| REC
+    API -->|"HTTPS, JSON"| SERVER
+    SERVER -->|"тексти, метадані"| EXT

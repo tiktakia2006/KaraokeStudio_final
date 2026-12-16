@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    participant K as KaraokeViewModel
+    participant F as AudioFileManager
+    participant M as VoiceRecorder
+    participant S as ScoreCalculator
+    participant P as PerformanceRepository
+    participant DAO as PerformanceDao
+    participant DB as Room, SQLite
+    K->>F: newRecordingFile()
+    F-->>K: файл rec_мітка_часу.m4a
+    K->>M: start(файл)
+    alt мікрофон недоступний
+        M-->>K: false
+        K->>K: micEnabled = false, виконання без оцінки
+    else запис розпочато
+        M-->>K: true
+    end
+    loop кожні 100 мс
+        K->>M: maxAmplitude()
+        M-->>K: значення від 0 до 32767
+        K->>K: додає VoiceSample(позиція, амплітуда)
+    end
+    K->>M: stop()
+    M-->>K: файл або null
+    alt тривалість менша за 5 секунд
+        K->>M: видалення файлу
+        K->>K: подія Discarded
+    else достатня тривалість
+        K->>S: calculate(samples, lines, threshold)
+        S-->>K: ScoreResult або null
+        K->>P: save(Performance, Recording)
+        P->>P: перевірка: тривалість додатна, оцінка від 0 до 100
+        P->>DAO: saveWithRecording
+        DAO->>DB: BEGIN
+        DAO->>DB: INSERT INTO performances
+        DAO->>DB: INSERT INTO recordings з performanceId
+        DAO->>DB: COMMIT
+        DB-->>P: performanceId
+        P-->>K: performanceId
+    end

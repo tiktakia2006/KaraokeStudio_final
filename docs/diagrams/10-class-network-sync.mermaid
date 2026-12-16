@@ -1,0 +1,177 @@
+classDiagram
+    direction LR
+
+    class RemoteApi {
+        <<interface>>
+        +fetchSongs(since Long, limit Int) SongPageDto
+        +push(changes List~ChangeDto~) PushResponse
+        +pull(since Long) PullResponse
+    }
+    class ApiClient {
+        +register(username String, password String, nickname String) SessionDto
+        +login(username String, password String) SessionDto
+        +logout()
+        +me() UserDto
+        +updateNickname(nickname String) UserDto
+        +changePassword(current String, new String) SessionDto
+        +deleteAccount(password String)
+        +leaderboard(slug String, limit Int) LeaderboardDto
+        +lyrics(title String, artist String, durationSec Int) LyricsDto
+        +metadata(query String, limit Int) MetadataDto
+        +uploadRecording(clientId String, file File) RecordingDto
+        +deleteRecording(clientId String)
+    }
+    class ApiException {
+        <<sealed>>
+        +Boolean isRetryable
+    }
+    class TokenStore {
+        <<interface>>
+        +serverUrl() String
+        +accessToken() String
+        +refreshToken() String
+        +saveSession(session SessionDto)
+        +clearSession()
+    }
+    class TokenProtector {
+        <<interface>>
+        +protect(plain String) String
+        +unprotect(stored String) String
+    }
+    class KeystoreTokenProtector
+    class SessionState {
+        +String serverUrl
+        +Boolean signedIn
+        +Boolean autoSync
+        +Boolean onlineFeatures
+        +Long catalogSince
+        +Long pullSince
+        +Long lastSyncAt
+    }
+    class SessionStore {
+        +current() SessionState
+        +setServerUrl(url String)
+        +setAutoSync(enabled Boolean)
+        +setOnlineFeatures(enabled Boolean)
+        +setNickname(nickname String)
+    }
+    class SyncCursors {
+        <<interface>>
+        +isSignedIn() Boolean
+        +catalogSince() Long
+        +setCatalogSince(value Long)
+        +pullSince() Long
+        +setPullSince(value Long)
+        +recordResult(at Long, error String)
+    }
+    class SyncStore {
+        <<interface>>
+        +nextBatch(limit Int) List~PendingChange~
+        +settle(entryIds List~Long~)
+        +markAttempt(entryIds List~Long~)
+        +hasPending() Boolean
+        +applyCatalog(upserts List~SongDto~, deletedSlugs List~String~)
+        +applyUserChanges(changes List~PullChangeDto~) Int
+        +enqueueAllLocal()
+        +clearOutbox()
+        +observePending() Flow~Int~
+    }
+    class RoomSyncStore
+    class MergeRules {
+        +keyOf(change PullChangeDto) String
+        +decide(change PullChangeDto, pendingKeys Set~String~, existsLocally Boolean, sameAsLocal Boolean) MergeAction
+    }
+    class SyncManager {
+        +sync() SyncReport
+        +StateFlow status
+    }
+    class SyncStatus {
+        <<sealed>>
+    }
+    class SyncReport {
+        +Int catalogUpdated
+        +Int pushed
+        +Int stale
+        +Int rejected
+        +Int pulled
+        +Boolean pullDeferred
+    }
+    class PendingChange {
+        +Long entryId
+        +ChangeDto change
+    }
+    class SyncTrigger {
+        <<interface>>
+        +onLocalChange()
+    }
+    class SyncCoordinator {
+        +onLocalChange()
+        +syncNow()
+        +onAppStart()
+        +setAutoSync(enabled Boolean)
+    }
+    class SyncScheduler {
+        +schedulePeriodic()
+        +requestSoon(delaySeconds Long)
+        +cancelAll()
+    }
+    class SyncWorker {
+        +doWork() Result
+    }
+    class NetworkMonitor {
+        +isOnlineNow() Boolean
+    }
+    class AccountRepository {
+        +signIn(username String, password String) SessionDto
+        +register(username String, password String, nickname String) SessionDto
+        +signOut()
+        +changePassword(current String, new String)
+        +deleteAccount(password String)
+        +updateNickname(nickname String)
+        +pushNicknameIfSignedIn(nickname String)
+        +saveServerUrl(url String)
+        +setOnlineFeatures(enabled Boolean)
+        +observePending() Flow~Int~
+    }
+    class OnlineSearchRepository {
+        +findLyrics(title String, artist String, durationMs Long) LyricsOffer
+        +suggestMetadata(query String) MetadataResult
+        +leaderboard(slug String) LeaderboardDto
+    }
+    class AccountValidator {
+        +username(raw String) String
+        +password(raw String) String
+        +nickname(raw String) String
+    }
+    class ServerUrl {
+        +normalize(raw String) String
+        +isSecure(url String) Boolean
+    }
+
+    ApiClient ..|> RemoteApi
+    ApiClient --> TokenStore
+    ApiClient ..> ApiException
+    SessionStore ..|> TokenStore
+    SessionStore ..|> SyncCursors
+    SessionStore --> TokenProtector
+    SessionStore ..> SessionState
+    KeystoreTokenProtector ..|> TokenProtector
+    RoomSyncStore ..|> SyncStore
+    RoomSyncStore --> MergeRules
+    SyncManager --> RemoteApi
+    SyncManager --> SyncStore
+    SyncManager --> SyncCursors
+    SyncManager ..> SyncStatus
+    SyncManager ..> SyncReport
+    SyncStore ..> PendingChange
+    SyncCoordinator ..|> SyncTrigger
+    SyncCoordinator --> SyncManager
+    SyncCoordinator --> SyncScheduler
+    SyncCoordinator --> SessionStore
+    SyncScheduler --> SyncWorker
+    SyncWorker --> SyncManager
+    AccountRepository --> ApiClient
+    AccountRepository --> SessionStore
+    AccountRepository --> SyncStore
+    AccountRepository --> SyncCoordinator
+    OnlineSearchRepository --> ApiClient

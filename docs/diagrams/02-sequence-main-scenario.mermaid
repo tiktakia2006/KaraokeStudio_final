@@ -1,0 +1,61 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant UI as Compose-екрани
+    participant SVM as SearchViewModel
+    participant SR as SongRepository
+    participant DB as Room, SQLite
+    participant KVM as KaraokeViewModel
+    participant AF as AudioFileManager
+    participant PL as ExoKaraokePlayer
+    participant MIC as VoiceRecorder
+    participant SC as ScoreCalculator
+    participant PR as PerformanceRepository
+
+    U->>UI: вводить частину назви у полі пошуку
+    UI->>SVM: onQueryChange(текст)
+    SVM->>SVM: debounce 250 мс, нормалізація запиту
+    SVM->>SR: search(текст)
+    SR->>DB: SELECT з LIKE за searchKey
+    DB-->>SR: потік списку пісень
+    SR-->>SVM: список пісень
+    SVM-->>UI: UiState Success з результатами
+    U->>UI: обирає пісню, відкриває деталі, натискає Співати
+    UI->>KVM: створення KaraokeViewModel(songId)
+    KVM->>SR: get(songId)
+    SR->>DB: SELECT за id
+    DB-->>SR: Song
+    SR-->>KVM: Song
+    KVM->>AF: resolveAudio(song)
+    AF-->>KVM: URI доріжки
+    KVM->>PL: load(uri)
+    PL-->>KVM: isReady
+    KVM-->>UI: етап READY і текст пісні
+    U->>UI: натискає Почати
+    UI->>KVM: start(useMic)
+    loop відлік 3, 2, 1
+        KVM-->>UI: етап COUNTDOWN
+    end
+    KVM->>MIC: start(файл запису)
+    KVM->>PL: play()
+    loop кожні 100 мс
+        KVM->>PL: currentPositionMs()
+        KVM->>MIC: maxAmplitude()
+        KVM-->>UI: позиція, поточний рядок, рівень голосу
+    end
+    alt кінець треку або кнопка Завершити
+        KVM->>PL: pause()
+        KVM->>MIC: stop()
+        MIC-->>KVM: файл запису
+        KVM->>SC: calculate(samples, lines, threshold)
+        SC-->>KVM: ScoreResult
+        KVM->>PR: save(performance, recording)
+        PR->>DB: INSERT у performances і recordings в одній транзакції
+        DB-->>PR: performanceId
+        PR-->>KVM: performanceId
+        KVM-->>UI: подія Finished(performanceId)
+        UI->>UI: перехід на екран результату
+    else вихід через Назад без збереження
+        KVM->>MIC: cancel()
+        KVM-->>UI: подія Discarded
+    end

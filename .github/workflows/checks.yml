@@ -1,0 +1,41 @@
+name: Static checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Структура Kotlin, імпорти, виклики, діаграми
+        run: |
+          python3 tools/verify/check_kotlin.py
+          python3 tools/verify/check_imports.py
+          python3 tools/verify/check_android_imports.py
+          python3 tools/verify/check_calls.py
+          python3 tools/verify/check_consistency.py
+      - name: Ресурси, коментарі, посилання в документах
+        run: |
+          python3 tools/verify/check_resources.py
+          python3 tools/verify/check_no_comments.py
+          python3 tools/verify/check_doc_paths.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Kotlin-тести домену: голос, ноти, мелодія, оцінювання
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/kotlin.zip" https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/kotlinc/bin:$PATH"
+          python3 tools/verify/run_kotlin_tests.py
+      - name: Міграції бази й синхронізація
+        run: |
+          python3 tools/verify/migration_port_test.py
+          python3 tools/verify/sync_logic_port_test.py

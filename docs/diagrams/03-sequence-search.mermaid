@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant UI as SearchScreen
+    participant VM as SearchViewModel
+    participant R as SongRepository
+    participant D as SongDao
+    U->>UI: вводить символи
+    UI->>VM: onQueryChange(текст)
+    Note over VM: debounce 250 мс, flatMapLatest скасовує попередній запит
+    VM->>R: search(текст)
+    alt запит порожній після очищення
+        R-->>VM: порожній список без звернення до БД
+        VM-->>UI: підказка Знайдіть свою пісню
+    else є текст
+        R->>D: search(запит у нижньому регістрі)
+        D-->>R: потік списку Song
+        alt знайдено
+            R-->>VM: список пісень
+            VM-->>UI: картки пісень
+        else нічого не знайдено
+            R-->>VM: порожній список
+            VM-->>UI: порожній стан Нічого не знайдено
+        end
+    end
+    opt помилка бази даних
+        D--xR: виняток
+        R--xVM: виняток передається у потік
+        VM-->>UI: UiState Error і кнопка повтору
+    end

@@ -1,0 +1,35 @@
+erDiagram
+    SONGS ||--o{ PERFORMANCES : "виконується"
+    SONGS ||--o| FAVORITE_SONGS : "в обраному"
+    PERFORMANCES ||--o| RECORDINGS : "має запис"
+    SONGS {
+        INTEGER id PK
+        TEXT title
+        TEXT audioSource
+        TEXT coverSource
+        TEXT slug "UNIQUE, нове"
+        INTEGER remoteUpdatedAt "нове"
+    }
+    PERFORMANCES {
+        INTEGER id PK
+        INTEGER songId FK
+        INTEGER score
+        TEXT clientId "UNIQUE, нове"
+    }
+    RECORDINGS {
+        INTEGER id PK
+        INTEGER performanceId FK
+        TEXT filePath
+    }
+    FAVORITE_SONGS {
+        INTEGER songId PK
+        INTEGER addedAt
+    }
+    SYNC_OUTBOX {
+        INTEGER id PK
+        TEXT type
+        TEXT entityKey
+        TEXT op
+        INTEGER changedAt
+        INTEGER attempts
+    }

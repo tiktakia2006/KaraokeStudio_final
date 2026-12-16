@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    participant C as Клієнт
+    participant H as Обробник app.js
+    participant L as RateLimiter
+    participant A as AuthService
+    participant B as Читання тіла
+    participant R as Маршрут і сервіс
+    participant D as SQLite
+    participant M as Metrics, журнал
+    C->>H: HTTP-запит
+    H->>H: пошук маршруту за методом і шляхом
+    alt маршруту немає
+        H-->>C: 404 або 405 із Allow
+    else маршрут знайдено
+        H->>L: hit(область, адреса клієнта)
+        alt ліміт перевищено
+            H-->>C: 429 і Retry-After
+        else у межах ліміту
+            opt маршрут потребує авторизації
+                H->>A: authenticate(Bearer токен)
+                alt токен недійсний або версія токена застаріла
+                    H-->>C: 401
+                else роль не підходить
+                    H-->>C: 403
+                end
+            end
+            H->>B: JSON або аудіо до встановленого ліміту
+            alt тіло завелике
+                H-->>C: 413 і закриття з'єднання
+            else некоректний JSON або тип
+                H-->>C: 400 або 415
+            else тіло прийнято
+                H->>R: handler(контекст)
+                R->>D: SQL-запити
+                D-->>R: рядки
+                R-->>H: результат
+                H-->>C: відповідь із заголовками безпеки
+            end
+        end
+    end
+    H->>M: тривалість, статус, маршрут, адреса, requestId

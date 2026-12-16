@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant K as KaraokeScreen
+    participant M as KaraokeViewModel
+    participant R as Сервіси і Room
+    participant N as NavController
+    participant T as ResultScreen
+    U->>K: натискає Співати
+    K->>M: створення ViewModel(songId)
+    M->>R: пісня, доріжка, плеєр
+    R-->>M: готово
+    M-->>K: етап READY
+    U->>K: Почати, дозвіл мікрофона
+    K->>M: start(useMic)
+    loop кожні 100 мс
+        M-->>K: позиція, рядок, рівень голосу
+    end
+    U->>K: Завершити
+    K->>M: finish()
+    M->>R: оцінка і save(виконання, запис)
+    R-->>M: performanceId
+    M-->>K: подія Finished(id)
+    K->>N: navigate("result/{id}")
+    N->>T: відкриває результат
+    T->>R: observeDetails(id)
+    R-->>T: PerformanceDetails
+    T-->>U: оцінка, зірки, запис

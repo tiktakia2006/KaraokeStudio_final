@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant C as CatalogScreen
+    participant V as CatalogViewModel
+    participant F as FavoriteRepository
+    participant B as FavoriteDao і Room
+    participant S as FavoritesScreen
+    U->>C: торкається сердечка в SongCard
+    C->>V: toggleFavorite(id)
+    V->>F: toggle(id) у корутині
+    F->>B: toggle(id), транзакція
+    B->>B: перевірка EXISTS, INSERT або DELETE
+    B-->>V: Flow observeIds() видає нову множину
+    V-->>C: новий UiState, сердечко змінюється
+    B-->>S: Flow observeSongs() видає новий список
+    S-->>U: пісня на вкладці Обране

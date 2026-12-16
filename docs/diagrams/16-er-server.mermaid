@@ -1,0 +1,76 @@
+erDiagram
+    USERS ||--o{ REFRESH_TOKENS : "сесії"
+    USERS ||--o{ FAVORITES : "обирає"
+    USERS ||--o{ PERFORMANCES : "співає"
+    USERS ||--o{ RECORDINGS : "завантажує"
+    SONGS ||--o{ FAVORITES : "в обраному"
+    SONGS ||--o{ PERFORMANCES : "виконується"
+
+    USERS {
+        INTEGER id PK
+        TEXT username "UNIQUE"
+        TEXT password_hash "scrypt із сіллю"
+        TEXT nickname
+        TEXT role "user або admin"
+        INTEGER created_at
+        INTEGER failed_logins
+        INTEGER locked_until
+        INTEGER token_version
+    }
+    REFRESH_TOKENS {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT token_hash "UNIQUE, SHA-256"
+        TEXT family
+        INTEGER created_at
+        INTEGER expires_at
+        INTEGER revoked_at
+    }
+    SONGS {
+        INTEGER id PK
+        TEXT slug "UNIQUE"
+        TEXT title
+        TEXT artist
+        TEXT search_key
+        INTEGER duration_ms
+        TEXT genre
+        TEXT lyrics
+        TEXT audio_source
+        TEXT cover_url
+        INTEGER updated_at "UNIQUE"
+        INTEGER deleted_at "NULL, якщо пісня активна"
+    }
+    FAVORITES {
+        INTEGER user_id PK, FK
+        INTEGER song_id PK, FK
+        INTEGER deleted
+        INTEGER client_at
+        INTEGER updated_at "UNIQUE"
+    }
+    PERFORMANCES {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT client_id "UNIQUE разом із user_id"
+        INTEGER song_id FK
+        INTEGER performed_at
+        INTEGER duration_ms
+        INTEGER score "NULL"
+        INTEGER deleted
+        INTEGER client_at
+        INTEGER updated_at "UNIQUE"
+    }
+    RECORDINGS {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT client_id "UNIQUE разом із user_id"
+        TEXT mime
+        INTEGER size_bytes
+        TEXT sha256
+        TEXT file_name "UNIQUE"
+        INTEGER created_at
+    }
+    INTEGRATION_CACHE {
+        TEXT cache_key PK
+        TEXT payload
+        INTEGER expires_at
+    }

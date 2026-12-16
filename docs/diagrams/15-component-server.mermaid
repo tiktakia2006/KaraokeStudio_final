@@ -1,0 +1,44 @@
+flowchart TB
+    CLIENT(["Android-застосунок, адмін-сторінка, Prometheus"])
+    PROXY["Caddy: HTTPS, HSTS, ліміт тіла 12 МБ<br/>/metrics назовні закрито"]
+
+    subgraph SRV["Сервер: Node.js 22, без зовнішніх залежностей"]
+        PIPE["Обробник запитів app.js<br/>ліміт частоти, автентифікація, тіло, метрики, журнал"]
+        ROUTES["Маршрути: system, auth, songs, sync,<br/>integrations, recordings, admin"]
+        subgraph SVC["Сервіси"]
+            AUTH["AuthService<br/>JWT, токени оновлення, блокування"]
+            SONGS["SongsService, SyncService, LeaderboardService"]
+            REC["RecordingsService<br/>перевірка формату, квоти"]
+            INTEG["IntegrationsService<br/>кеш, ліміт, атрибуція"]
+            ADM["AdminService, AccountService"]
+        end
+        subgraph REPO["Репозиторії SQL"]
+            R1["users, refresh_tokens, songs,<br/>favorites, performances, recordings, cache"]
+        end
+        MET["Metrics, LogBuffer"]
+        MAINT["Обслуговування: очищення, резервні копії"]
+        PAGES["Сторінки: /admin, /privacy, /terms"]
+        SPEC["OpenAPI 3.1: /api/v1/openapi.json"]
+    end
+
+    DB[("SQLite WAL, node:sqlite")]
+    FS[("Файли записів голосу")]
+    BK[("Резервні копії бази")]
+    LRCLIB["LRCLIB: тексти пісень"]
+    ITUNES["Apple iTunes Search: метадані й обкладинки"]
+
+    CLIENT -->|"HTTPS"| PROXY
+    PROXY -->|"HTTP у внутрішній мережі"| PIPE
+    PIPE --> ROUTES
+    PIPE --> MET
+    ROUTES --> SVC
+    ROUTES --> PAGES
+    ROUTES --> SPEC
+    SVC --> REPO
+    REPO --> DB
+    REC --> FS
+    INTEG -->|"User-Agent, ліміт 20 запитів на хвилину для iTunes"| LRCLIB
+    INTEG --> ITUNES
+    MAINT --> DB
+    MAINT --> BK
+    ADM --> MET

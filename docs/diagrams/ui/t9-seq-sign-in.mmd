@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant S as AccountScreen
+    participant V as AccountViewModel
+    participant R as AccountRepository
+    participant N as Мережевий шар
+    participant X as Сервер
+    U->>S: вводить ім'я та пароль, натискає «Увійти»
+    S->>V: submit()
+    V->>V: AccountValidator перевіряє поля
+    alt поля некоректні
+        V-->>S: текст помилки біля форми
+    else поля коректні
+        V->>R: signIn(ім'я, пароль)
+        R->>N: login(ім'я, пароль)
+        N->>X: POST /auth/login
+        alt невірний пароль, блокування або немає мережі
+            X--xN: 401, 423 або немає з'єднання
+            N--xV: ApiException
+            V-->>S: зрозуміле повідомлення про помилку
+        else успіх
+            X-->>N: токени й дані користувача
+            N->>N: токени шифруються й зберігаються
+            R->>N: обране й історія ставляться в чергу відправлення
+            R->>N: запуск синхронізації
+            R-->>V: сесія
+            V-->>S: вітання, оновлена картка «Синхронізація»
+        end
+    end

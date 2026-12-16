@@ -1,0 +1,216 @@
+classDiagram
+    direction LR
+
+    class Song {
+        +Long id
+        +String title
+        +String artist
+        +Long durationMs
+        +String lyrics
+        +String audioSource
+        +String coverSource
+        +String genre
+        +Boolean isDemo
+        +String searchKey
+        +String slug
+        +Long remoteUpdatedAt
+        +String melody
+        +Long lyricsOffsetMs
+    }
+    class Performance {
+        +Long id
+        +Long songId
+        +Long performedAt
+        +Long durationMs
+        +Int score
+        +Boolean isDemo
+        +String clientId
+        +Float pitchAccuracy
+        +Float voiceShare
+        +Float lineMatch
+        +Float rhythmAccuracy
+        +Float toneSteadiness
+        +Float pitchCoverage
+        +Float wordMatch
+        +String scoreMode
+        +Int scoringVersion
+        +Long timingShiftMs
+        +Float pitchConfidence
+        +String noteBreakdown
+        +Long referenceId
+        +Int referenceVersion
+    }
+    class SongReference {
+        +Long id
+        +Long songId
+        +Int version
+        +String melodyData
+        +String source
+        +String status
+        +Float confidence
+        +String authorName
+        +Long createdAt
+        +Long approvedAt
+    }
+    class Recording {
+        +Long id
+        +Long performanceId
+        +String filePath
+        +Long sizeBytes
+        +Long durationMs
+        +Long createdAt
+    }
+    class FavoriteSong {
+        +Long songId
+        +Long addedAt
+    }
+    class OutboxEntry {
+        +Long id
+        +String type
+        +String entityKey
+        +String op
+        +Long changedAt
+        +Int attempts
+    }
+    class PerformanceDetails {
+        +Performance performance
+        +Song song
+        +Recording recording
+    }
+    class StatsSummary {
+        +Int totalCount
+        +Long totalDurationMs
+        +Double averageScore
+        +Int bestScore
+    }
+    class TopSong {
+        +Long songId
+        +String title
+        +Int plays
+        +Int bestScore
+    }
+
+    class SongDao {
+        <<abstract>>
+        +observeAll() Flow~List~Song~~
+        +observeById(id Long) Flow~Song~
+        +getById(id Long) Song
+        +search(query String) Flow~List~Song~~
+        +count() Int
+        +insertAll(songs List~Song~) List~Long~
+        +insert(song Song) Long
+        +deleteById(id Long)
+        +getBySlug(slug String) Song
+        +idBySlug(slug String) Long
+        +update(song Song)
+        +applyCatalog(upserts List~Song~, deletedSlugs List~String~)
+    }
+    class FavoriteDao {
+        <<abstract>>
+        +insert(favorite FavoriteSong)
+        +delete(songId Long)
+        +observeIds() Flow~List~Long~~
+        +observeSongs() Flow~List~Song~~
+        +toggle(songId Long) Boolean
+        +setFavorite(songId Long, favorite Boolean)
+        +clearAll()
+    }
+    class SongReferenceDao {
+        <<abstract>>
+        +createDraft(songId Long, melodyData String, confidence Float, authorName String, source String) Long
+        +updateDraft(id Long, melodyData String, confidence Float)
+        +approveDraft(id Long) SongReference
+        +approvedForSong(songId Long) SongReference
+        +observeForSong(songId Long) Flow~List~SongReference~~
+        +deleteUnapproved(id Long)
+    }
+    class PerformanceDao {
+        <<abstract>>
+        +saveWithRecording(performance Performance, recording Recording) Long
+        +observeHistory() Flow~List~PerformanceDetails~~
+        +observeDetails(id Long) Flow~PerformanceDetails~
+        +observeBySong(songId Long) Flow~List~Performance~~
+        +observeSummary() Flow~StatsSummary~
+        +observeTopSongs(limit Int) Flow~List~TopSong~~
+        +getRecordingPathsForSong(songId Long) List~String~
+        +deleteById(id Long)
+        +deleteTracked(id Long)
+        +clearAllTracked()
+        +getByClientId(clientId String) Performance
+    }
+    class OutboxDao {
+        <<interface>>
+        +upsert(entry OutboxEntry)
+        +next(limit Int, maxAttempts Int) List~OutboxEntry~
+        +delete(ids List~Long~)
+        +markAttempt(ids List~Long~)
+        +count() Int
+        +observeCount() Flow~Int~
+        +pendingKeys() List~String~
+        +enqueueAllFavorites()
+        +enqueueAllPerformances()
+    }
+    class KaraokeDatabase {
+        <<abstract>>
+        +songDao() SongDao
+        +favoriteDao() FavoriteDao
+        +performanceDao() PerformanceDao
+        +songReferenceDao() SongReferenceDao
+        +outboxDao() OutboxDao
+    }
+
+    class SongRepository {
+        +observeAll() Flow~List~Song~~
+        +search(rawQuery String) Flow~List~Song~~
+        +get(id Long) Song
+        +add(song Song) Long
+        +deleteUserSong(song Song)
+        +validate(song Song) String
+        +normalizeQuery(raw String) String
+    }
+    class FavoriteRepository {
+        +observeIds() Flow~Set~Long~~
+        +observeSongs() Flow~List~Song~~
+        +toggle(songId Long) Boolean
+        +add(songId Long)
+        +remove(songId Long)
+        +clear()
+    }
+    class SongReferenceRepository {
+        +observeForSong(songId Long) Flow~List~SongReference~~
+        +approvedForSong(songId Long) SongReference
+        +saveDraft(songId Long, melodyData String, confidence Float, authorName String, source String) Long
+        +approveDraft(id Long) SongReference
+        +deleteDraft(id Long)
+    }
+    class PerformanceRepository {
+        +observeHistory() Flow~List~PerformanceDetails~~
+        +observeStats() Flow~UserStats~
+        +save(performance Performance, recording Recording) Long
+        +delete(performanceId Long)
+        +clearHistory()
+    }
+
+    Song "1" --> "0..*" Performance : виконується
+    Song "1" --> "0..*" SongReference : має версії еталона
+    SongReference "1" --> "0..*" Performance : логічна версія в результаті
+    Song "1" --> "0..1" FavoriteSong : в обраному
+    Performance "1" --> "0..1" Recording : має запис
+    PerformanceDetails ..> Performance
+    PerformanceDetails ..> Song
+    PerformanceDetails ..> Recording
+    KaraokeDatabase --> SongDao
+    KaraokeDatabase --> FavoriteDao
+    KaraokeDatabase --> PerformanceDao
+    KaraokeDatabase --> SongReferenceDao
+    KaraokeDatabase --> OutboxDao
+    OutboxDao ..> OutboxEntry
+    FavoriteDao ..> OutboxEntry
+    PerformanceDao ..> OutboxEntry
+    SongRepository --> SongDao
+    SongRepository --> PerformanceDao
+    SongReferenceRepository --> SongReferenceDao
+    FavoriteRepository --> FavoriteDao
+    PerformanceRepository --> PerformanceDao
+    PerformanceDao ..> StatsSummary
+    PerformanceDao ..> TopSong
